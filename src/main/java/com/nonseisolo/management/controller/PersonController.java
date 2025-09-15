@@ -1,7 +1,11 @@
 package com.nonseisolo.management.controller;
 
-import com.nonseisolo.management.model.Person;
-import com.nonseisolo.management.repository.PersonRepository;
+import com.nonseisolo.management.dto.PersonRequestDTO;
+import com.nonseisolo.management.dto.PersonResponseDTO;
+import com.nonseisolo.management.service.PersonService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -10,45 +14,39 @@ import java.util.List;
 @RequestMapping("/api/persons")
 public class PersonController {
 
-    private final PersonRepository repository;
+    private final PersonService personService;
 
-    public PersonController(PersonRepository repository) {
-        this.repository = repository;
+    public PersonController(PersonService personService) {
+        this.personService = personService;
     }
 
+    @GetMapping
+    public ResponseEntity<List<PersonResponseDTO>> getAll() {
+        List<PersonResponseDTO> persons = personService.findAll();
+        return ResponseEntity.ok(persons);
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<PersonResponseDTO> getById(@PathVariable Long id) {
+        PersonResponseDTO person = personService.findById(id);
+        return ResponseEntity.ok(person);
+    }
 
     @PostMapping
-    public Person create(@RequestBody Person person) {
-        return repository.save(person);
+    public ResponseEntity<PersonResponseDTO> create(@Valid @RequestBody PersonRequestDTO personDTO) {
+        PersonResponseDTO newPerson = personService.create(personDTO);
+        return new ResponseEntity<>(newPerson, HttpStatus.CREATED);
     }
 
-    // READ ALL
-    @GetMapping
-    public List<Person> getAll() {
-        return repository.findAll();
-    }
-
-    // READ by ID
-    @GetMapping("/{id}")
-    public Person getById(@PathVariable Long id) {
-        return repository.findById(id).orElseThrow();
-    }
-
-    // UPDATE
     @PutMapping("/{id}")
-    public Person update(@PathVariable Long id, @RequestBody Person personDetails) {
-        Person person = repository.findById(id).orElseThrow();
-        person.setName(personDetails.getName());
-        person.setAddress(personDetails.getAddress());
-        person.setCitizenship(personDetails.getCitizenship());
-        person.setContribution(personDetails.getContribution());
-        person.setTaxCode(personDetails.getTaxCode());
-        return repository.save(person);
+    public ResponseEntity<PersonResponseDTO> update(@PathVariable Long id, @Valid @RequestBody PersonRequestDTO personDTO) {
+        PersonResponseDTO updatedPerson = personService.update(id, personDTO);
+        return ResponseEntity.ok(updatedPerson);
     }
 
-    // DELETE
     @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
-        repository.deleteById(id);
+        personService.delete(id);
     }
 }
